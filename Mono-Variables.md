@@ -172,4 +172,4 @@ Mono variable `.best_idx` supports assignment, so we can write an algorithm exac
 
 __Conclusion__: The mono implementation of argmax is clearly the superior, unless you consider mono variables to be offensive and ugly.
 
-[[<< Prev Doc]](Functions) [[Next Doc >>]](Parallelism)
+[[< Prev Doc ]](Functions) [[ Next Doc >]](Parallelism)
