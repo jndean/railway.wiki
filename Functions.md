@@ -1,16 +1,14 @@
-# Functions
-
 Railway functions are declared at file level and become global symbols. There is no parse-time linking, so functions are looked up at run-time.
 
 ## Function Declarations
 
 _Grammar_:
 
-```EBNF
-param_list = "(" [name] {"," name} ")" ;
-function_decl = "func" name param_list param_list "\n"
-                    {statement}
-                 "return" param_list "\n" ;
+```PEG
+param_list : '(' name? (',' name)* ')'
+function_decl : 'func' name param_list param_list '\n'
+                    statement*
+                 'return' param_list '\n'
 ```
 
 _Example_:
@@ -36,9 +34,9 @@ Since functions only have one return point (I did not like the multiple return s
 
 _Simplified Grammar_:
 
-```EBNF
-func_call = [param_list "=>"] ("uncall" | "call") name param_list ["=>" param_list] "\n" 
-          | [param_list "<="] ("uncall" | "call") name param_list ["<=" param_list] "\n";
+```PEG
+func_call : (param_list '=>')? ('uncall' | 'call') name param_list ('=>' param_list)? '\n' 
+          | (param_list '<=')? ('uncall' | 'call') name param_list ('<=' param_list)? '\n'
 ```
 
 (This grammar excludes call chaining and multithreaded calls to be a little bit clearer)
@@ -47,22 +45,22 @@ _Examples_:
 
 ```railway
 $ Example 1: No consumed variables $
-$ Borrows 'seed' and 'length', creates 'data' and 'key' $
+$ Borrows 'seed' and 'length', returns 'data' and 'key' $
 
 call generate_data_and_key(seed, length) => (data, key)
 
 $ Example 2: Call $
-$ Consumes 'data', borrows 'key', creates 'encrypted' $
+$ Consumes 'data', borrows 'key', returns 'encrypted' $
 
 (data) => call encrypt(key) => (encrypted)
 
 $ Example 3: Uncall $
-$ Consumes 'encrypted', borrows 'key', creates 'data' $
+$ Consumes 'encrypted', borrows 'key', returns 'data' $
 
 (encrypted) => uncall encrypt(key) => (data)
 ```
 
-I settled on this weird call syntax with arrows because with more traditional calls it was not very clear what information is being created and what is being consumed once you start making uncalls. This syntax is why the borrowed parameters are a distinct list to the stolen parameters in the function declaration; they are visually tightly bound to the function call, regardless of its direction, whereas the flow of data consumption / creation is separate. The flow needn't be left to right, you can write the arrows the other way around to get the opposite. If there are no stolen parameters or no return values, the corresponding brackets and arrow are optional (like example 1 above). This visual pipeline naturally lends itself to chaining function calls together; if the number of parameters created by one function matches the number consumed by another, the pipe may go directly from one to the other, and the intermediate variables never enter the calling scope. The below example is taken from _examples/processing.rail_.
+I settled on this weird call syntax with arrows because with more traditional calls it was not very clear what information is being created and what is being consumed once you start making uncalls. This syntax is why the borrowed parameters are a distinct list to the stolen parameters in the function declaration; they are visually tightly bound to the function call, regardless of its direction, whereas the flow of data consumption / creation is separate. The flow needn't be left to right, you can write the arrows the other way around to get the opposite. If there are no stolen parameters or no return values, the corresponding brackets and arrow are optional (like Example 1 above). This visual pipeline naturally lends itself to chaining function calls together; if the number of parameters created by one function matches the number consumed by another, the pipe may go directly from one to the other, and the intermediate variables never enter the calling scope. The below example is taken from _examples/processing.rail_.
 
 ```railway
 (grid) => call serialise() > call RL.compress() > uncall decrypt(key) => (data)
@@ -72,7 +70,7 @@ println(data)
 (data) => call decrypt(key) > uncall RL.compress() > uncall serialise() => (grid)
 ```
 
-Note how the chains can mix calls and uncalls. Of course, what I really wanted was for the chaining arrows to be `=>` not `>`, but unfortunately this was not possible to parse with an LL(1) parsing algorithm. 
+Note how the chains can mix calls and uncalls. Of course, what I really wanted was for the chaining arrows to be `=>` not `>`, but unfortunately I couldn't do it withan LALR(1) parsing algorithm. I'm working on a PEG-parser generator to replace this.
 
 Function chains get long quickly, so now is a good time to mention that the _Railway_ lexer allows the escaping of newlines using `\`. Put these where you see fit, there are no formatting guidelines.
 
@@ -102,4 +100,4 @@ The justification for this is a bit patchy.
 1. Literals (like the literal number `2` and literal array `[0,0]` above) are not allowed because when passing by borrowed reference there needs to be something in the calling scope to which your reference refers. If there wasn't, any information you store into it will be lost when the called function ends. 
 2. Array lookups (like `array[0]` above) are not allowed because when passing by stolen reference the referenced element would need to be removed from the array (to be properly stolen), and _Railway_ arrays are contiguous data structures which only allow insertion and deletion on the end.
 
-Of course the remaining undiscussed combinations would be ok; it should be fine to pass literals for stolen references, and it would be ok to pass array lookups for borrowed references (as long as the same array wasn't used in any other argument lest there be aliasing). But for consistency (laziness) both of those cases are also disallowed. _Railway_ is a simplistic language, and in this case that means you sometimes need to spend a few lines giving function parameters their own named variable.
+Of course the remaining undiscussed combinations would be ok; it should be fine to pass literals for stolen references, and it would be ok to pass array lookups for borrowed references (as long as the same array wasn't used in any other argument lest there be [aliasing](Data,-Variables-and-Scope/#self-modification-and-aliasing)). But for consistency (laziness) both of those cases are also disallowed. _Railway_ is a simplistic language, and in this case that means you sometimes need to spend a few lines giving function parameters their own named variable.
