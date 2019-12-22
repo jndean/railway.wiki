@@ -254,4 +254,4 @@ The _create_information_ function tries many values for `info`, and as soon as i
 
 To solve both the above issues, the reverse of try initially behaves as previously described, running the statement block in reverse and so bringing the state of the scope to the point at the start of the try. It then runs the try forwards in its entirety,  and checks that the value that passes is the same one that was provided at the beginning of the reversal. Finally, it once again runs the statement block backwards, deallocates the iterator variable with the knowledge that it is correct, and exits. This clearly ensures that the try is invertible, and it also makes the backwards try time-linearly reversible (because now the backwards try takes a fixed amount of work more than the forwards try).
 
-[[<<< Prev Doc]](Data,-Variables-and-Scope) [[Next Doc >>>]](Functions)
+[[< Prev Doc ]](Data,-Variables-and-Scope) [[ Next Doc >]](Functions)
