@@ -1,18 +1,16 @@
-# Control Structures
-
 Some of _Railway's_ more exotic control structures such as the try-catch and the do-yield-undo explicitly make use of the language's ability to turn back time, whilst others such as the loops and if statements may seem more mundane due to their apparent familiarity. However, all of the constructs covered here require fresh attention when implemented in a reversible language.
 
 ## For Loop
 
 _Grammar_:
 
-```EBNF
-for_stmt = "for" "(" name "in" expression ")" "\n"
+```PEG
+for_stmt : 'for' '(' name 'in' expression ')' '\n'
                {statement}
-           "rof" "\n" ;
+           'rof' '\n' 
 ```
 
-Here the expression should evaluate to an array (called the iterator in this context, even though it's still just an array). For each element in the iterator, the contents will be copied (to prevent [aliasing](1_VariablesDataAndScope.md/#self-modification-&-aliasing)) into a local variable with the specified name (called the iteration variable), and the code block will be run, much like a normal for loop. At the end of the loop, the iteration variable will be deallocated correctly even if the contents of the iterator have been modified. 
+Here the expression should evaluate to an array (called the iterator in this context, even though it's still just an array). For each element in the iterator, the contents will be copied (to prevent [aliasing](Variables,-Data-and-Scope/#self-modification-and-aliasing)) into a local variable with the specified name (called the iteration variable), and the code block will be run, much like a normal for loop. At the end of the loop, the iteration variable will be deallocated correctly even if the contents of the iterator have been modified. 
 
 When the code runs in reverse, the for loop runs over the iterator backwards, and runs the code block backwards. You may need to convince yourself that it is fine (deterministic, reversible) to use the same loop expression when going in reverse, even if the code block modifies the iterator's elements / length.
 
