@@ -4,8 +4,8 @@ Some of _Railway's_ more exotic control structures such as the try-catch and the
 
 _Grammar_:
 
-```EBNF
-for_stmt = 'for' '(' name 'in' expression ')' '\n'
+```PEG
+for_stmt : 'for' '(' name 'in' expression ')' '\n'
                statement*
            'rof' '\n' 
 ```
@@ -99,11 +99,11 @@ A loop is mono-directional if the forward condition contains a [mono directional
 
 _Grammar_: 
 
-```EBNF
+```PEG
 if_stmt = 'if' '(' expression ')' '\n'
               statement*
           ('else' '\n' 
-              statement*)?
+              statement*)
           'fi' '(' expression? ')' '\n'
 ```
 
@@ -176,7 +176,7 @@ func myfunc(X, i, j, mu)()
 copyreturn (result)
 ```
 
-This is a good convenience feature, however it has two major drawbacks; copy-return functions are unable to have side-effects (they just get undone), and it doesn't have much granularity unless you make lots of tiny functions. Before I came to implement copy-return I read about the do/undo-yielding control structure in [Arrow](https://etd.ohiolink.edu/!etd.send_file?accession=oberlin1443226400&disposition=inline "Arrow language"), and decided this was a more general tool that could also take the place of copy-return.
+This is a good convenience feature, however it has two major drawbacks: copy-return functions are unable to have side-effects (they just get undone when the function runs backwards), and it doesn't have much granularity unless you make lots of tiny functions. Before I came to implement copy-return I read about the do/undo-yielding control structure in [Arrow](https://etd.ohiolink.edu/!etd.send_file?accession=oberlin1443226400&disposition=inline "Arrow language"), and decided this was a more general tool that could also take the place of copy-return.
 
 ``` railway
 $ VERSION 2 : VALID RAILWAY CODE $
@@ -202,12 +202,12 @@ Also, I was originally going to allow only a 'yieldable' subset of statements in
 
 _Grammar_:
 
-```EBNF
-try_stmt = "try" "(" name "in" expression ")" "\n"
-               {statement}
-           "yrt" "\n" ;
+```PEG
+try_stmt : 'try' '(' name 'in' expression ')' '\n'
+               statement*
+           'yrt' '\n'
 
-catch_stmt = "catch" "(" expression ")" "\n" ;
+catch_stmt : 'catch' '(' expression ')' '\n'
 ```
 
 In the try statement, the expression must evaluate to an array, here referred to as the iterator. Values are copied from the iterator into scope under the given name (called the iteration variable), and the statement block is run. The statement block should contain at least one catch statement. When a catch statement runs, if the expression (the condition) evaluates to False then it has no effect. If it evaluates to True, the preceding lines in the surrounding try block are reversed, taking the state of the scope back to where it was at the start of the try. Then the next value from the iterator is assigned to the iteration variable and the try block tries again. At least one value in the iterator should pass the try block without catching, otherwise an _ExhaustedTry_ error is raised. When the try block runs to completion without catching, the try statement is over and __the iteration variable is left in scope__. This is necessary otherwise it may not be possible to determine after-the-fact which code path was taken through the try, and hence the try statement would not be invertible. When a try statement is reversed, since the passing iteration variable is already in scope, all it does is run the statement block backwards one time ignoring catch statements, then _in theory_ uninitialises the iteration variable and exits. In practice the reverse behaviour is slightly different, but first we should check out some examples.
@@ -218,7 +218,7 @@ _Examples_:
 $ Example 1: adjust step size in simulation, with minimum 1 $
 try (step_size in [10 to 1 by -1])
     call step_simuation(state, step_size) => (error)
-    catch (error > epsilon || step_size == 1)
+    catch (error > epsilon | step_size == 1)
 yrt
 
 $ Example 2 : argmax function (index of greatest element) $
@@ -231,18 +231,18 @@ func argmax(X)()
 return (max_i)
 ```
 
-That argmax example may seem really dumb (it has time complexity `O(n^2)`) but I think it's one of the most interesting applications of the try and catch construct. See the [later discussion](4_MonoVariables.md/#case-study:-argmax) on the ways to implement argmax in _Railway_.
+That argmax example may seem really dumb (it has time complexity `O(n^2)`) but I think it's one of the most interesting applications of the try and catch construct. See the [later discussion](Mono-Variables/#case-study-argmax) on the ways to implement argmax in _Railway_.
 
 My motivation for the try-catch was quite obvious; everybody touts error recovery as a possible application of reversible computation, but I couldn't find anybody who actually tried it. I quickly ruled out catching runtime errors as in _Railway_ they're mostly used to prevent bad (non-invertible) programs, and I don't want the programmer to ever have an excuse to write those. Hence I settled with catching the result of programmer-given conditions, inserted at key moments in the statement block. Next, since the point is to use invertibility, I arrived at the design where any number of catches can trigger a reversal back to the starting state. I figured I needed to leave some variable in scope to record the code path taken (the other approach would have been to have a backwards condition like _Railway's_ if statement, but that would have ruled out having multiple catches in a try, plus the point is to explore something _different_), but dealing with that variable would always be awkward if that was all it did, so I eventually settled on it iterating over a user-provided array so that the persisting iteration variable has real meaning in the program's context. I think the final product is actually quite different from a normal try-catch, with broader applications.
 
-So far I have only talked about an idealised try-catch, and if you write error-free _Railway_ code you'll likely not notice how it differs from what the interpreter actually does. However, the ideal version has two conceptual issues. Firstly, _Railway_ claims to be time-and-memory-linearly reversible. The try statement can run the try block forwards arbitrarily many times, but backwards it only runs the block once. In this case the reversal is fine, very sublinear in time complexity. However, if we have code that, as part of its forward run, _uncalls_ a function that contains a try, then we're in trouble because the time to run inverse-inverse try (i.e. try) is not linear in the time to run inverse try. The second issue is shown in the following example (if you are confused by talk of calls and uncalls below, you may want to reference the documentation on [functions](3_Functions.md).
+So far I have only talked about an idealised try-catch, and if you write error-free _Railway_ code you'll likely not notice how it differs from what the interpreter actually does. However, the ideal version has two conceptual issues. Firstly, _Railway_ claims to be time-and-memory-linearly reversible. The try statement can run the try block forwards arbitrarily many times, but backwards it only runs the block once. In this case the reversal is fine, very sublinear in time complexity. However, if we have code that, as part of its forward run, _uncalls_ a function that contains a try, then we're in trouble because the time to run inverse-inverse try (i.e. try) is not linear in the time to run inverse try. The second issue is shown in the following example (if you are confused by talk of calls and uncalls, you may want to reference the documentation on [functions](Functions).
 
 ```railway
 func create_information()()
-   try (garbage in [0 to 999])
-       catch (garbage < 4)
+   try (info in [0 to 999])
+       catch (info < 4)
    yrt
-return (garbage)
+return (info)
 
 func main(argv)()
     let x = 89
@@ -250,6 +250,8 @@ func main(argv)()
 return ()
 ```
 
-The _create_information_ function tries many values for garbage, and as soon as it tries `garbage = 4` it passes and returns that value. However the reverse of _create_information_ accepts any variable and destroys it, assuming that it was created by a successful pass through the try. The _main_ function exploits this by uncalling _create_information_ and using it to uninitialise an arbitrary value (the reference to variable _x_ is stolen by the uncall), thus destroying information in a non-invertible fashion. Indeed if we were to try running main in reverse, we'd get value error when the code tried to unlet _x_ using 89, since it will have value 4. Fundamentally, the problem is that the idealised try statement does not check whether the value that it is given in reverse is the value that would pass running forwards. 
+The _create_information_ function tries many values for `info`, and as soon as it tries `info = 4` it passes and returns that value. However the reverse of _create_information_ accepts any variable and destroys it, since it assumes that information was created by a successful forwards pass through the try. The _main_ function exploits this by uncalling _create_information_ and using it to uninitialise an arbitrary value (the reference to variable `x` is stolen by the uncall), thus destroying information in a non-invertible fashion. Indeed if we were to try running main in reverse, we'd get value error when the code tried to unlet `x` using 89, since it will have value 4. Fundamentally, the problem is that the idealised try statement does not check whether the value that it is given in reverse is the value that would result from running forwards.
 
 To solve both the above issues, the reverse of try initially behaves as previously described, running the statement block in reverse and so bringing the state of the scope to the point at the start of the try. It then runs the try forwards in its entirety,  and checks that the value that passes is the same one that was provided at the beginning of the reversal. Finally, it once again runs the statement block backwards, deallocates the iterator variable with the knowledge that it is correct, and exits. This clearly ensures that the try is invertible, and it also makes the backwards try time-linearly reversible (because now the backwards try takes a fixed amount of work more than the forwards try).
+
+[[<<< Prev Doc]](Data,-Variables-and-Scope) [[Next Doc >>>]](Functions)
