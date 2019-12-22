@@ -109,7 +109,8 @@ func myfunc()()
 
 Variables in function scope can shadow global variables (be initialised with the same name). It is not possible to access the global variable from that scope until the local variable has been uninitialised.
 
-**Variables may not go out of scope**. A variable going out of scope would destroy the information contained therein, which is not invertible; if the code was run in reverse and the variable reappeared in scope, the interpreter would not know how to initialise it. Therefore, if a function returns and there are still local variables in scope (which are not borrowed and not returned), a _LeakedInformation_ error is raised.
+## Variables May Not Go Out Of Scope
+This point is so important I gave it its own heading. A variable going out of scope would destroy the information contained therein, which is not invertible; if the code was run in reverse and the variable reappeared in scope, the interpreter would not know how to initialise it. Therefore, if a function returns and there are still local variables in scope (which are not borrowed and not returned), a _LeakedInformation_ error is raised.
 
 Since they cannot go out of scope, all local variables must be _uninitialised_ by value using the **unlet** keyword. This can be expensive, but ensures correctness. When code is reversed, **let** statements become **unlet** statements and vice versa.
 
