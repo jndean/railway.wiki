@@ -14,7 +14,7 @@ Here the expression should evaluate to an array (called the iterator in this con
 
 When the code runs in reverse, the for loop runs over the iterator backwards, and runs the code block backwards. You may need to convince yourself that it is fine (deterministic, reversible) to use the same loop expression when going in reverse, even if the code block modifies the iterator's elements / length.
 
-_Hints_: Because of the copying, it is recommended not to iterate over arrays with complex elements, and instead to iterate over indices and access the array within the code block. Also note that array ranges can be evaluated lazily, making them perfect as index generators for for loops.
+_Notes_: Because of the copying, it is recommended not to iterate over arrays with complex elements, and instead to iterate over indices and access the array within the code block. Also  note that array ranges can be evaluated lazily, making them perfect as index generators for for loops.
 
 _Examples_:
 
@@ -41,7 +41,7 @@ for (point in points)
 rof
 ```
 
-A for loop is mono-directional if the iterator is a mono variable. In this case, the for loop will only be run when the code is run forwards, and the loop body may not modify non-mono variables.
+A for loop is mono-directional if the iterator is a [mono variable](Mono-Variables). In this case, the for loop will only be run when the code is run forwards, and the loop body may not modify non-mono variables.
 
 
 
