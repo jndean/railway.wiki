@@ -156,4 +156,4 @@ This may sound like it should introduce a similar race condition but it does not
 
 Thanks to the mutex's direction errors, there can be no race conditions __so long as you wrap modification of shared data in mutexes__. It wouldn't be too difficult to enforce this at parse time if it weren't for the fact that from a function's definition alone the parser cannot know whether it will be called normally or vectorised over threads, and we shouldn't force a non-parallelised function to use mutexes. In hindsight it may have made sense for the declaration syntax to specify whether a function was for parallel or non-parallel calls, since functions that can usefully be called in both forms are rare and not especially valuable. As it is, parallelised _Railway_ only guarantees that code which runs forwards deterministically will run backwards deterministically. It is a clear departure from the language's identity and a sign of laziness that I didn't go back and implement the above change to ensure you can _only_ write parallel _Railway_ code which runs forwards deterministically.
 
-[[< Prev Doc](Mono-Variables)]
+[[< Prev Doc]](Mono-Variables)
