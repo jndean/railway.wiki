@@ -99,8 +99,8 @@ A loop is mono-directional if the forward condition contains a [mono directional
 
 _Grammar_: 
 
-```PEG
-if_stmt : 'if' '(' expression ')' '\n'
+```EBNF
+if_stmt = 'if' '(' expression ')' '\n'
               statement*
           ('else' '\n' 
               statement*)?
