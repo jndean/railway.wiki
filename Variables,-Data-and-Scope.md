@@ -1,5 +1,3 @@
-# Variables, Data and Scope
-
 _Railway_ variables are dynamically typed. This may not have been a good idea, but the language embraces runtime checks to enforce many of its properties, so dynamic typing does not ruin the narrative. There are only two data types: _numbers_ and _arrays_.
 
 __Numbers__ are arbitrary-precision rationals, allowing multiplication and division to be first-class invertible operations alongside addition and subtraction. Floating-point arithmetic is a big no no for reversible computation due to the finite precision, and making _Railway_ integer-only would have restricted its applications. However, rational numbers do incur additional computational cost during all operations since one must find the irreducible form (coprime numerator and denominator) to prevent unnecessary memory growth.
@@ -10,19 +8,20 @@ There are 3 kinds of expression for creating arrays.
 
 1. __Array Literals__
 
-   Creates an array from an itemised list of contents. There is no [aliasing](#self-modification-&-aliasing) in *Railway*, so any variables named in the array literal will by copied to the new array (so in the example below parts of A are copied into B twice, and A is not accessible via B).
+   Creates an array from an itemised list of contents. There is no [aliasing](#self-modification-and-aliasing) in *Railway*, so any variables named in the array literal will be copied to the new array (so in the example below parts of A are copied into B twice, and A is not accessible via B).
 
    _Grammar:_
 
-   ```EBNF
-   "[" [expression] {"," expression} "]"
+   ```PEG
+   array_literal : '[' expression? ( ',' expression)* ']'
    ```
 
    _Examples:_
 
    ```railway
    let A = [1, 6, -3/5]
-   let B = [[1, 2], 0, [], [A, A[1]]]
+   let B = [[1, 2], 0, [A, A[1]]]
+   let C = []
    ```
 
 2. **Array Range**
@@ -31,8 +30,8 @@ There are 3 kinds of expression for creating arrays.
 
    _Grammar:_
 
-   ```EBNF
-   "[" expression "to" expression ["by" expression] "]"
+   ```PEG
+   array_range : '[' expression 'to' expression ('by' expression')? ']'
    ```
 
    _Examples:_
@@ -56,8 +55,8 @@ There are 3 kinds of expression for creating arrays.
 
    _Grammar:_
 
-   ```EBNF
-   "[" expression "tensor" expression ]"
+   ```PEG
+   '[' expression 'tensor' expression ']'
    ```
 
    _Examples:_
@@ -72,7 +71,7 @@ There are 3 kinds of expression for creating arrays.
 
 
 
-There is no boolean data type in _Railway_. When expressions are tested for True or False, the number 0 and the empty array evaluate to False and all data evaluates to True.
+There is no boolean data type in _Railway_. When expressions are tested for True or False, the number 0 and the empty array evaluate to False and all other data evaluates to True.
 
 
 
@@ -84,16 +83,16 @@ There are two scopes in _Railway_: global scope and function scope.
 
 _Grammar_:
 
-```EBNF
-"global" name "=" expression
+```PEG
+global_stmt : 'global' name '=' expression
 ```
 
 **Local** variables are declared and initialised in function scope using the _let_ keyword. 
 
 _Grammar_:
 
-```EBNF
-"let" name "=" expression
+```PEG
+let_stmt : 'let' name '=' expression
 ```
 
 Function scopes are flat: local variables declared at any level of 'indentation' in the function belong to the single function scope. Hence in the following example *x* and *array* are both in the same scope.
@@ -105,7 +104,7 @@ func myfunc()()
     let array = [0 to N]
     if (N > 20)
         let x = 4
-		...
+        ...
 ```
 
 Variables in function scope can shadow global variables (be initialised with the same name). It is not possible to access the global variable from that scope until the local variable has been uninitialised.
@@ -120,7 +119,7 @@ x += 5
 unlet x = 11
 ```
 
-Does that mean I need to know the result of my program before it has run? Sort of, but also no. Constructs like do-yield-undo help us work around this apparent restriction, but we'll get to that.
+Does that mean I need to know the result of my program before it has run? Sometimes, but mostly no. Constructs like do-yield-undo [link] help us work around this apparent restriction, but we'll get to that.
 
 
 
@@ -128,12 +127,12 @@ Does that mean I need to know the result of my program before it has run? Sort o
 
 For the same reason they can not go out of scope, we may not set the value of a variable which has already been initialised. The operation `x = 4` would not be invertible, since the previous value in x would be forgotten. This has profound consequences for the way _Railway_ programs are written, but that's not what this section is about. Here we discuss the ways an existing variable can be modified in place in an invertible fashion.
 
-__Arithmetic Modifications__: There are four invertible arithmetic operations that can be done in place, supporting numeric only.
+__Arithmetic Modifications__: There are four invertible arithmetic operations that can be done in place, supporting numeric variables only.
 
 _Grammar_:
 
-```EBNF
-lookup ("+=" | "-=" | "*=" | "/=") expression
+```PEG
+modop_stmt : lookup ('+=' | '-=' | '*=' | '/=') expression
 ```
 
 _Examples_:
@@ -147,19 +146,17 @@ array[i][j] /= 4
 
 These work as expected, with the possible exception of Multiplication. In _Railway_, multiplying by 0 in place raises a _ZeroError_ at run-time because it is not invertible. When the code runs backwards, that 0 multiplication would be a 0 division, which should make you uncomfortable.
 
-__Array Modifications__: Aside from modifying the numbers in an array in place using the above arithmetic operations, there are the ___push___ and ___pop___ operations.
+__Array Modifications__: Aside from modifying the numbers in an array in place using the above arithmetic operations, we can also modify array variables with the __push__, __pop__ and __swap__ operations.
 
 _Grammar_:
 
-```EBNF
-"pop" lookup "=>" name
-"pop" name "<=" lookup
-"push" name "=>" lookup
-"push" lookup "<=" name
-"swap" lookup "<=>" lookup
+```PEG
+pop_stmt : ('pop' lookup '=>' name) | ('pop' name '<=' lookup)
+push_stmt : ('push' name '=>' lookup) | ('push' lookup '<=' name)
+swap_stmt : 'swap' lookup '<=>' lookup
 ```
 
-Here _name_ means any legal variable name, and _lookup_ is a name and optionally some indices. The _pop_ statement removes the last element of the array specified by the _lookup_, and assigns it to the _name_ in the current scope. The _push_ statement removes the named variable from current scope and appends it as an item on the end of the array specified by the lookup. This behaviour ensures that _push_ and _pop_ are mutual inverses, and prevents [aliasing](#self-modification-&-aliasing) by making sure that data pushed to an array cannot still be accessed via its old name. Whenever you see an arrow (`=>`) in _Railway_, it means an object is changing ownership, and you will no longer be able to access it under its old name.
+Here _name_ means any legal variable name, and _lookup_ is a name and optionally some indices. The _pop_ statement removes the last element of the array specified by the _lookup_, and assigns it to the _name_ in the current scope. The _push_ statement removes the named variable from current scope and appends it as an item on the end of the array specified by the lookup. This behaviour ensures that _push_ and _pop_ are mutual inverses, and prevents [aliasing](#self-modification-and-aliasing) by making sure that data pushed to an array cannot still be accessed via its old name. Whenever you see an arrow (`=>`) in _Railway_, it means an object is changing ownership, and you will no longer be able to access it under its old name.
 
 _Examples_:
 
@@ -192,11 +189,11 @@ Y[-1] = X    # Assignment to Y[-1]
 X = tmp      # Assignment to X
 ```
 
-In _Railway_ we can do initialisation but not assignment because, as discussed above, assignment destroys the information stored in the existing variable and hence is not invertible. Thus, the swap statement is needed to facilitate this operation. In fact, the swap statement is really the only way to insert an item into an existing array; one must swap out the existing element so it can be deallocated properly. As such the swap statement is more important to the language than one might initially assume.
+In _Railway_ we can do initialisation but not assignment because, as discussed above, assignment destroys the information stored in the existing variable and hence is not invertible. Thus, the swap statement is needed to facilitate this operation. In fact, the swap statement is really the only way to insert an item into an existing array; one must swap out the existing element so it can be uninitialised properly. As such the swap statement is more important to the language than one might initially assume.
 
 
 
-### Self Modification & Aliasing
+### Self-modification and Aliasing
 
 Self-modification is when information from a variable is used to modify that same variable. This is not allowed within a _Railway_ statement (though it is possible in other ways), since it is not in general invertible.
 
@@ -212,4 +209,4 @@ array[i] += array[j]
 array[array[i]] += 1
 ```
 
-The parser will raise a _SelfModification_ error by checking for uses of the modified variable's name. It is for this reason that there can be no aliasing in _Railway_, i.e. it should not be possible to refer to a variable using two different names within the same scope, bypassing the parser's checks for self-modification. The 'ownership' system is an overly grand name for the set of rules and behaviours that guarantees aliasing will be detected at parse-time.
+The parser will raise a _SelfModification_ error by checking for uses of the modified variable's name. It is for this reason that there can be no aliasing in _Railway_, i.e. it should not be possible to refer to a variable using two different names within the same scope, bypassing the parser's checks for self-modification. The 'ownership' system is an overly grand name for the set of rules and behaviours that guarantees aliasing will be detected at parse-time. If you have ever used Rust, you may be wondering why I didn't implement a _proper_ ownership system and used a mutable/immutable reference system to more flexibly guarantee that self-modification can never happen. The answer is, by the time I thought of that, Railway was already dynamically typed.
