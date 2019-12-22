@@ -152,8 +152,12 @@ __Array Modifications__: Aside from modifying the numbers in an array in place u
 _Grammar_:
 
 ```PEG
-pop_stmt : ('pop' lookup '=>' name) | ('pop' name '<=' lookup)
-push_stmt : ('push' name '=>' lookup) | ('push' lookup '<=' name)
+pop_stmt : 'pop' lookup '=>' name
+         | 'pop' name '<=' lookup
+
+push_stmt : 'push' name '=>' lookup
+          | 'push' lookup '<=' name
+
 swap_stmt : 'swap' lookup '<=>' lookup
 ```
 
