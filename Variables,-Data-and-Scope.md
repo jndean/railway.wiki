@@ -215,3 +215,5 @@ array[array[i]] += 1
 ```
 
 The parser will raise a _SelfModification_ error by checking for uses of the modified variable's name. It is for this reason that there can be no aliasing in _Railway_, i.e. it should not be possible to refer to a variable using two different names within the same scope, bypassing the parser's checks for self-modification. The 'ownership' system is an overly grand name for the set of rules and behaviours that guarantees aliasing will be detected at parse-time. If you have ever used Rust, you may be wondering why I didn't implement a _proper_ ownership system and used a mutable/immutable reference system to more flexibly guarantee that self-modification can never happen. The answer is, by the time I thought of that, Railway was already dynamically typed.
+
+[[ Next Doc >]](Control-Structures)
