@@ -119,7 +119,7 @@ x += 5
 unlet x = 11
 ```
 
-Does that mean I need to know the result of my program before it has run? Sometimes, but mostly no. Constructs like do-yield-undo [link] help us work around this apparent restriction, but we'll get to that.
+Does that mean I need to know the result of my program before it has run? Sometimes, but mostly no. Constructs like [do-yield-undo](Control-Structures/#do-yield-undo) help us work around this apparent restriction, but we'll get to that.
 
 
 
