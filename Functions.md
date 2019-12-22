@@ -101,3 +101,5 @@ The justification for this is a bit patchy.
 2. Array lookups (like `array[0]` above) are not allowed because when passing by stolen reference the referenced element would need to be removed from the array (to be properly stolen), and _Railway_ arrays are contiguous data structures which only allow insertion and deletion on the end.
 
 Of course the remaining undiscussed combinations would be ok; it should be fine to pass literals for stolen references, and it would be ok to pass array lookups for borrowed references (as long as the same array wasn't used in any other argument lest there be [aliasing](Variables,-Data-and-Scope/#self-modification-and-aliasing)). But for consistency (laziness) both of those cases are also disallowed. _Railway_ is a simplistic language, and in this case that means you sometimes need to spend a few lines giving function parameters their own named variable.
+
+[[< Prev Doc ]](Control-Structures) [[ Next Doc >]](Mono-Variables)
