@@ -90,7 +90,21 @@ Finally, we briefly list the impact of mono variables on other _Railway_ structu
    return ()
    ```
 
+When it comes to importing railway modules from other modules, it is important to realise that the dot indicating a mono variable or function is not attached to the name. Rather it behaves more like a unary operator, as demonstrated by the following two lines being parsed as identical _Railway_ code.
 
+```railway
+let .x = -y + !z
+let . x = - y + ! z
+```
+So, when importing Railway modules, the dot "operator" moves to the front of the whole name. Suppose the file _othercode.rail_ defines two global functions, A and .B, where .B is mono-directional. Importing and calling these functions would go as follows
+
+```
+import "othercode.rail" as Other
+...
+call Other.A()
+call .Other.B()
+```
+The mono dot is at the front of the whole lookup, it is not attached to the 'B' and we do not write call Other..B(). Don't get carried thinking it is a unary operator though. Things like the following don't really make sense and will cause a parsing error.
 
 ## Case Study: argmax
 
