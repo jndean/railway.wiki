@@ -54,7 +54,7 @@ if (.y > 3)
 fi ()
 ```
 
-Eventually I went with the name _mono-directional_, because _dirty_ didn't really help understand another restriction on using this feature. Specifically, one cannot change the direction of time when mono-variables are in the current scope. The reason is fairly clear; though the interpreter would be quite capable of forgetting these variables when time swapped from forwards to backwards, it would not be able to initialise them with the correct values if time swapped from forwards to backwards at an arbitrary point in their lifetime. In practice, this only means that one cannot have any mono variables in scope at the start or end of the statement blocks in do-yield-undo and try-catch. Uncalling functions is fine because that direction change happens in another scope.
+Eventually I went with the name _mono-directional_, because _dirty_ didn't really help understand another restriction on using this feature. Specifically, one cannot change the direction of time when mono-variables are in the current scope. The reason is fairly clear; though the interpreter would be quite capable of just forgetting these variables when time swapped from forwards to backwards, it would not be able to reinitialise them with the correct values if time swapped from backwards to forwards at an arbitrary point in their lifetime. In practice, this only means that one cannot have any mono variables in scope at the start or end of the statement blocks in do-yield-undo and try-catch. Uncalling functions is fine because that direction change happens in another scope.
 
 Integer division is not the only non-invertible operation that is possible in-place on mono variables. There is also pow, mod, logical xor, logical and, and logical or, using `**=`, `%=`, `^=`, `&=` and `|=` respectively. (If you hesitated when you read that logical xor is not invertible, recall that it is different from bitwise xor which is not defined on arbitrary precision rationals. Under logical xor, `54 ^ 0 = 1`, and we can't recover 54 from 1 using 0). More importantly, we are not restricted to only non-invertible arithmetic operations. Mono variables are also allowed to silently pass out of scope since we don't need to know their final resting value in order to reinitialise them in reverse. Equally we may use assignment on a mono variable, i.e. override its old value with a new value. So in fact mono variables open up a whole new world of algorithms that were previously impossible in 'pure' _Railway_. I have attempted to illustrate this in the below [case study](#case-study-argmax).
 
@@ -96,7 +96,7 @@ When it comes to importing railway modules from other modules, it is important t
 let .x = -y + !z
 let . x = - y + ! z
 ```
-So, when importing Railway modules, the dot "operator" moves to the front of the whole name. Suppose the file _othercode.rail_ defines two global functions, A and .B, where .B is mono-directional. Importing and calling these functions would go as follows
+So, when importing Railway modules, the dot "operator" moves to the front of the whole name. Suppose the file _othercode.rail_ defines two global functions, `A` and `.B`, where `.B` is mono-directional. Importing and calling these functions would go as follows
 
 ```
 import "othercode.rail" as Other
@@ -104,7 +104,11 @@ import "othercode.rail" as Other
 call Other.A()
 call .Other.B()
 ```
-The mono dot is at the front of the whole lookup, it is not attached to the 'B' and we do not write call Other..B(). Don't get carried thinking it is a unary operator though. Things like the following don't really make sense and will cause a parsing error.
+The mono dot is at the front of the whole lookup, it is not attached to the 'B' and we do not write `call Other..B()`. Don't get carried thinking it is a unary operator though. Things like the following don't really make sense and will cause a parsing error.
+
+```railway
+let y = .(x)
+```
 
 ## Case Study: argmax
 
